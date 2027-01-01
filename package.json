@@ -1,0 +1,31 @@
+{
+  "name": "bati-cleaner",
+  "version": "1.0.0",
+  "description": "Local encrypted multi-account Discord message cleaner (own messages only) with a cute dolphin & rose TUI. Zero dependencies.",
+  "main": "bati.js",
+  "bin": {
+    "bati": "./bati.js"
+  },
+  "scripts": {
+    "start": "node bati.js",
+    "test": "node bati.js --self-test"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "keywords": [
+    "discord",
+    "message-cleaner",
+    "message-deleter",
+    "multi-account",
+    "cli",
+    "tui",
+    "aes-256-gcm"
+  ],
+  "files": [
+    "bati.js",
+    "BATI.cmd",
+    "start.sh"
+  ],
+  "license": "MIT"
+}

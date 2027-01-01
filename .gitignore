@@ -1,0 +1,11 @@
+node_modules/
+*.log
+*.tgz
+.env
+.env.*
+vault.bin
+vault.bin.tmp.*
+accounts-report-safe.json
+.DS_Store
+Thumbs.db
+desktop.ini
