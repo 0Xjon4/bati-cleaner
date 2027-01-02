@@ -2,30 +2,6 @@
 
 Multi-account Discord message cleaner for your own messages. Runs locally in the terminal with zero npm dependencies.
 
-```text
-                    ,-.-,
-                   ( ( ) )
-                    '.-'
-                   \  |  /   <3
-                    \ | /
-                .'''''|''''''.  <3
-              /               \
-             |                 |---.
-            | ~ •       • ~         \
-            |       ‿              /
-         .--|                    _/
-          \__/                  |
-             |                 |
-              |               |
-               '_____________'
-  ██████╗  █████╗ ████████╗██╗
-  ██╔══██╗██╔══██╗╚══██╔══╝██║
-  ██████╔╝███████║   ██║   ██║
-  ██╔══██╗██╔══██║   ██║   ██║
-  ██████╔╝██║  ██║   ██║   ██║
-  ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ╚═╝
-```
-
 Tokens are stored in an encrypted local vault (`vault.bin`) protected by a master password. Tokens are typed/pasted manually, never pulled from Discord files or browser storage. It only reads messages (`GET`) and deletes them (`DELETE`), never touches other people's messages, and stops if Discord asks for a CAPTCHA.
 
 > Automating a user account violates Discord's Terms of Service and can get the account banned. Deletion is permanent — request a data export in Discord settings first if you want a backup.
