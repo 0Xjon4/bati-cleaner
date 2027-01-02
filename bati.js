@@ -304,13 +304,13 @@ class DiscordClient {
     const url = API_ORIGIN + API_PREFIX + endpoint;
     let lastErr = null;
     let lastStatus = 0;
-    for (let attempt = 0; attempt < 6; attempt++) {
+    for (let attempt = 0; attempt < 4; attempt++) {
       try {
         this.apiCalls++;
         const res = await fetch(url, {
           method,
           headers: { Authorization: this.token, 'User-Agent': UA, Accept: 'application/json' },
-          signal: AbortSignal.timeout(30000),
+          signal: AbortSignal.timeout(20000),
           redirect: 'error',
         });
         lastStatus = res.status;
@@ -323,17 +323,23 @@ class DiscordClient {
         }
         if (res.status === 429) {
           const ra = (j && Number.isFinite(Number(j.retry_after))) ? Number(j.retry_after) : (Number(res.headers.get('retry-after')) || 5);
-          const waitMs = Math.max(1000, Math.min(120000, Math.ceil(ra * 1000) + 500));
+          if (ra > 30) return { ok: false, status: 429, json: j, rateLimited: true, error: 'HTTP 429 retry_after too long (' + Math.round(ra) + 's) - stopping safely' };
+          const waitMs = Math.max(1000, Math.min(30000, Math.ceil(ra * 1000) + 300));
+          process.stdout.write('\n  ' + C.yellow + '[HTTP 429] Rate limited - waiting ' + (waitMs / 1000).toFixed(1) + 's, retry ' + (attempt + 2) + '/4...' + C.reset + '\n');
           await sleep(waitMs);
           continue;
         }
         return { ok: res.ok, status: res.status, json: j, error: j ? redactSecrets(j.message, [this.token]) : safeText(res.statusText, 200) };
       } catch (err) {
         lastErr = err;
-        if (attempt < 5) await sleep(1500 * (attempt + 1));
+        if (attempt < 3) {
+          const why = err && err.name === 'TimeoutError' ? 'timeout after 20s' : safeText(err && err.message ? err.message : 'network error', 70);
+          process.stdout.write('  ' + C.yellow + '[network] ' + why + ' - retry ' + (attempt + 2) + '/4 in ' + (1.5 * (attempt + 1)).toFixed(1) + 's...' + C.reset + '\n');
+          await sleep(1500 * (attempt + 1));
+        }
       }
     }
-    if (lastStatus === 429) return { ok: false, status: 429, rateLimited: true, error: 'Persistent HTTP 429 rate limit after 6 backoffs — stopping safely.' };
+    if (lastStatus === 429) return { ok: false, status: 429, rateLimited: true, error: 'Persistent HTTP 429 rate limit after 4 backoffs — stopping safely.' };
     return { ok: false, status: lastStatus, error: 'Network error after retries: ' + redactSecrets(lastErr?.message || 'unknown', [this.token]) };
   }
 
@@ -450,7 +456,7 @@ class DiscordClient {
     return targets;
   }
 
-  async scanChannelOwnMessages(channelId, meId, cutoffMs, maxPages) {
+  async scanChannelOwnMessages(channelId, meId, cutoffMs, maxPages, onProgress) {
     if (!validSnowflake(channelId) || !validSnowflake(meId)) throw new Error('Invalid channel or user ID');
     const own = [];
     let before = null;
@@ -464,6 +470,7 @@ class DiscordClient {
       if (r.status === 403 || r.status === 404) return { own, skipped: true };
       if (!r.ok || !Array.isArray(r.json)) return { own, skipped: true, error: r.error };
       fetchedPages++;
+      if (typeof onProgress === 'function') onProgress(fetchedPages, own.length);
       const arr = r.json;
       for (const m of arr) {
         if (m?.author && String(m.author.id) === String(meId)) {
@@ -705,6 +712,7 @@ async function runDeletionFlow(vault, mode) {
   if (!active.length || validationAbort) { console.log(`${C.red}No valid accounts to process (or stopped early).${C.reset}\n`); return; }
 
   console.log(`\n${C.bold}Scanning (preview of your own messages first)...${C.reset}`);
+  console.log(`${C.gray}Live timer runs every 1.5s below. Do not highlight text with your mouse (QuickEdit freezes display) - press Enter if it does.${C.reset}`);
   const plan = [];
   let totalMessages = 0;
   let scanAborted = false;
@@ -732,7 +740,26 @@ async function runDeletionFlow(vault, mode) {
     let tokenDead = false;
     for (let c = 0; c < channels.length; c++) {
       const ch = channels[c];
-      const res = await item.client.scanChannelOwnMessages(ch.id, item.meId, cfg.cutoffMs, cfg.maxPages);
+      const chT0 = Date.now();
+      let pagesDone = 0, chOwnCount = 0, lastBeatAt = 0;
+      const drawProgress = (force) => {
+        const now = Date.now();
+        if (!force && now - lastBeatAt < 1500) return;
+        lastBeatAt = now;
+        const sec = Math.floor((now - chT0) / 1000);
+        const timeStr = Math.floor(sec / 60) + 'm' + String(sec % 60).padStart(2, '0') + 's';
+        const line = '[' + (c + 1) + '/' + channels.length + '] ' + safeText(chName(ch), 28) + ' | page ' + pagesDone + ' | found ' + chOwnCount + ' own (total ' + count + ') | ' + timeStr;
+        process.stdout.write('\r' + C.gray + '  ' + line.padEnd(90).slice(0, 90) + C.reset);
+      };
+      const ticker = setInterval(() => drawProgress(false), 1500);
+      let res;
+      try {
+        drawProgress(true);
+        res = await item.client.scanChannelOwnMessages(ch.id, item.meId, cfg.cutoffMs, cfg.maxPages, (pg, oc) => { pagesDone = pg; chOwnCount = oc; drawProgress(true); });
+      } finally {
+        clearInterval(ticker);
+        process.stdout.write('\n');
+      }
       if (res.captcha) {
         console.log(`\n${C.red}STOP: CAPTCHA triggered during scan on @${safeText(item.username)}. Halting everything safely.${C.reset}`);
         scanAborted = true;
@@ -754,9 +781,6 @@ async function runDeletionFlow(vault, mode) {
         accPlan.channels.push({ channel: ch, messages: res.own });
         count += res.own.length;
         totalMessages += res.own.length;
-      }
-      if ((c + 1) % 5 === 0 || c === channels.length - 1) {
-        process.stdout.write(`  ${C.gray}scanned ${c + 1}/${channels.length} channels — ${count} own message(s) found...${C.reset}          \r`);
       }
       await sleep(450);
     }
