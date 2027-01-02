@@ -103,7 +103,7 @@ Stopping:
 - **HTTP 401:** skips that account and moves to the next.
 - **5 consecutive errors** during deletion: aborts everything to avoid anti-spam flags.
 
-Tip: try Dry-Run on one channel first, and keep delays around 1300–2000 ms on larger runs.
+Try a Dry-Run on one channel first and keep a 1300–2000 ms delay on larger runs.
 
 ## Tests
 

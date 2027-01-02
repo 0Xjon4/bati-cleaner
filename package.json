@@ -1,7 +1,7 @@
 {
   "name": "bati-cleaner",
   "version": "1.0.0",
-  "description": "Local encrypted multi-account Discord message cleaner (own messages only) with a cute dolphin & rose TUI. Zero dependencies.",
+  "description": "Local encrypted multi-account Discord message cleaner for your own messages. Zero dependencies.",
   "main": "bati.js",
   "bin": {
     "bati": "./bati.js"

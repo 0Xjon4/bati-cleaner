@@ -60,77 +60,13 @@ function validEndpoint(endpoint) {
   return true;
 }
 
-function dolphinArt() {
-  const W = 46, H = 15, CX = 20;
-  const g = Array.from({ length: H }, () => Array.from({ length: W }, () => ({ ch: ' ', c: '' })));
-  const put = (r, c, s, color = 'bcyan') => {
-    for (let i = 0; i < s.length; i++) if (g[r] && g[r][c + i]) g[r][c + i] = { ch: s[i], c: color };
-  };
-  const centerPut = (r, s, c) => put(r, CX - Math.floor(s.length / 2), s, c);
-  centerPut(0, ',-.-,', 'pink');
-  centerPut(1, '( ( ) )', 'pink');
-  centerPut(2, "'.-'", 'pink');
-  centerPut(3, '\\  |  /', 'green');
-  centerPut(4, '\\ | /', 'green');
-  const Ls = [14, 12, 11, 10, 10, 10, 10, 11, 12, 13];
-  for (let i = 0; i < Ls.length; i++) {
-    const r = 5 + i, L = Ls[i], R = 2 * CX - L;
-    if (i === 0) {
-      put(r, L, '.' + "'".repeat(R - L) + '.', 'bcyan');
-      put(r, CX, '|', 'green');
-    } else if (i === Ls.length - 1) {
-      put(r, L, "'" + '_'.repeat(R - L - 1) + "'", 'bcyan');
-    } else if (i === 1) {
-      put(r, L, '/', 'bcyan');
-      put(r, R, '\\', 'bcyan');
-    } else {
-      put(r, L, '|', 'bcyan');
-      put(r, R, '|', 'bcyan');
-    }
-  }
-  put(7, 30, '---.', 'bcyan');
-  put(8, 30, '    \\', 'bcyan');
-  put(9, 30, '   /', 'bcyan');
-  put(10, 30, ' _/', 'bcyan');
-  put(10, 7, '.--', 'bcyan');
-  put(11, 8, '\\__/', 'bcyan');
-  put(8, 12, '~', 'pink');
-  put(8, 14, '•', 'bcyan');
-  put(8, 22, '•', 'bcyan');
-  put(8, 24, '~', 'pink');
-  put(9, 18, '‿', 'bcyan');
-  put(3, 27, '<3', 'pink');
-  put(5, 30, '<3', 'pink');
-
-  const out = [];
-  for (let r = 0; r < H; r++) {
-    let s = '', cur = null;
-    for (let c = 0; c < W; c++) {
-      const cell = g[r][c];
-      if (cell.ch === ' ') {
-        if (cur) { s += C.reset; cur = null; }
-        s += ' ';
-      } else {
-        if (cell.c !== cur) { if (cur) s += C.reset; s += C[cell.c]; cur = cell.c; }
-        s += cell.ch;
-      }
-    }
-    out.push(s.trimEnd() ? s + C.reset : '');
-  }
-  return out;
-}
 
 function banner() {
   console.log('');
-  for (const line of dolphinArt()) console.log('  ' + line);
-  console.log(`  ${C.bpink}██████╗  █████╗ ████████╗██╗${C.reset}`);
-  console.log(`  ${C.bpink}██╔══██╗██╔══██╗╚══██╔══╝██║${C.reset}`);
-  console.log(`  ${C.bpink}██████╔╝███████║   ██║   ██║${C.reset}`);
-  console.log(`  ${C.bpink}██╔══██╗██╔══██║   ██║   ██║${C.reset}`);
-  console.log(`  ${C.bpink}██████╔╝██║  ██║   ██║   ██║${C.reset}`);
-  console.log(`  ${C.bpink}╚═════╝ ╚═╝  ╚═╝   ╚═╝   ╚═╝${C.reset}`);
-  console.log(`  ${C.bcyan}bati${C.reset} ${C.gray}•${C.reset} ${C.cyan}Cute dolphin & rose  •  Local Encrypted Multi-Account Cleaner${C.reset}`);
-  console.log(`  ${C.gray}────────────────────────────────────────────────────────────────────${C.reset}\n`);
+  console.log(`  ${C.bcyan}┌──────────────────────────────────────────┐${C.reset}`);
+  console.log(`  ${C.bcyan}│${C.reset}  ${C.bold}bati${C.reset}  ${C.gray}Discord message cleaner${C.reset}            ${C.bcyan}│${C.reset}`);
+  console.log(`  ${C.bcyan}│${C.reset}  ${C.gray}local vault · own messages only${C.reset}          ${C.bcyan}│${C.reset}`);
+  console.log(`  ${C.bcyan}└──────────────────────────────────────────┘${C.reset}\n`);
 }
 
 class EofError extends Error {}
@@ -1023,12 +959,9 @@ async function runSelfTests() {
   ok(parseAccountSelection('abc', 5) === null, 'Selection parser invalid text not null');
   ok(parseAccountSelection('99', 3).length === 0, 'Out-of-range selection not empty');
 
-  for (const line of dolphinArt()) {
-    ok(!line.includes('undefined'), 'Art contains undefined color');
-  }
 
   banner();
-  console.log(`${C.green}${C.bold}SELF-TESTS PASSED${C.reset} ${C.gray}(${passed} checks)${C.reset}: AES-256-GCM roundtrip, wrong-password & tamper rejection, password rotation, zero plaintext leak, snowflake math, ANSI/C1/bidi sanitization, strict endpoint + GET/DELETE-only guards, secret redaction, selection parser, art integrity.`);
+  console.log(`${C.green}${C.bold}SELF-TESTS PASSED${C.reset} ${C.gray}(${passed} checks)${C.reset}: AES-256-GCM roundtrip, wrong-password & tamper rejection, password rotation, zero plaintext leak, snowflake math, ANSI/C1/bidi sanitization, strict endpoint + GET/DELETE-only guards, secret redaction, selection parser.`);
 }
 
 main().catch(err => {
